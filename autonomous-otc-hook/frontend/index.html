@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Autonomous OTC Hook Demo</title>
+    <script src="./local-secrets.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">Uniswap v4 Hook Demo</div>
+          <h1>Autonomous OTC Hook</h1>
+          <p class="hero-text">
+            A dual-lane market surface for Uniswap v4: smaller flow stays on the public AMM path,
+            while larger flow is routed through signed OTC execution with explicit clip controls.
+          </p>
+          <div class="hero-proof">
+            <div class="proof-card">
+              <span class="proof-label">Execution Model</span>
+              <strong>Public AMM + Authenticated OTC Lane</strong>
+            </div>
+            <div class="proof-card">
+              <span class="proof-label">Core Claim</span>
+              <strong>Better LP flow quality for block-sized execution</strong>
+            </div>
+            <div class="proof-card">
+              <span class="proof-label">Demo Target</span>
+              <strong>Live Sepolia order creation, signing, and settlement</strong>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button id="connectButton" class="primary-button">Connect Wallet</button>
+            <button id="prepareDemoButton" class="ghost-button">Prepare Demo Inputs</button>
+            <button id="runDemoButton" class="secondary-button">Full Demo Runbook</button>
+          </div>
+        </div>
+
+        <aside class="hero-rail">
+          <div class="status-card">
+            <div class="status-topline">
+              <span class="status-label">Wallet</span>
+              <span class="status-chip status-chip-live">Live</span>
+            </div>
+            <strong id="walletAddress" class="status-value">Not connected</strong>
+            <p class="status-copy">Connect first. The interface will auto-load the correct chain preset.</p>
+          </div>
+
+          <div class="status-card">
+            <div class="status-topline">
+              <span class="status-label">Network</span>
+              <span class="status-chip">Active</span>
+            </div>
+            <strong id="networkLabel" class="status-value">Not connected</strong>
+            <p class="status-copy">Use Sepolia for the real demo path. Local Anvil remains available for fallback.</p>
+          </div>
+
+          <div class="status-card accent-card">
+            <div class="status-topline">
+              <span class="status-label">Recommended Flow</span>
+            </div>
+            <ol class="mini-runbook">
+              <li>Connect wallet</li>
+              <li>Refresh state</li>
+              <li>Prepare demo inputs</li>
+              <li>Create or inspect order</li>
+              <li>Sign fill and execute swap</li>
+            </ol>
+          </div>
+        </aside>
+      </header>
+
+      <main class="content-grid">
+        <section class="panel full-width">
+          <div class="panel-header panel-header-inline">
+            <div>
+              <h2>Command Deck</h2>
+              <p>Use this strip first. It keeps the demo state sane and reduces manual input mistakes.</p>
+            </div>
+            <div class="inline-actions">
+              <button id="refreshStateButton" class="secondary-button">Refresh State</button>
+              <button id="loadSepoliaButton" class="ghost-button">Load Sepolia Demo</button>
+              <button id="loadLocalButton" class="ghost-button">Reset To Local Demo</button>
+              <button id="saveConfigButton" class="ghost-button">Save Config</button>
+            </div>
+          </div>
+
+          <div class="command-grid">
+            <article class="step-card">
+              <span class="step-index">01</span>
+              <h3>Connect And Verify</h3>
+              <p>Connect the wallet, then confirm chain, threshold, executor, and next order state.</p>
+            </article>
+            <article class="step-card">
+              <span class="step-index">02</span>
+              <h3>Prepare Latest Order</h3>
+              <p>Use the helper action to point maker, taker, and inspector fields at the newest likely active order.</p>
+            </article>
+            <article class="step-card">
+              <span class="step-index">03</span>
+              <h3>Run The OTC Flow</h3>
+              <p>Create or fund the order, sign the fill authorization, then execute the swap against the live router.</p>
+            </article>
+          </div>
+          <div class="runbook-strip">
+            <div class="runbook-step">
+              <span class="step-index">A</span>
+              <div>
+                <strong>Auto-prep</strong>
+                <p>Loads the latest likely active order, fresh nonce, and wallet defaults.</p>
+              </div>
+            </div>
+            <div class="runbook-step">
+              <span class="step-index">B</span>
+              <div>
+                <strong>Auto-inspect</strong>
+                <p>Pulls live order state so you can see whether the order is active or already consumed.</p>
+              </div>
+            </div>
+            <div class="runbook-step">
+              <span class="step-index">C</span>
+              <div>
+                <strong>Manual final actions</strong>
+                <p>Leaves the final transaction steps in your control: create, fund, sign, and execute.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Live State</h2>
+            <p>Current pool and order-book status from the selected network.</p>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box">
+              <span>Threshold</span>
+              <strong id="thresholdValue">-</strong>
+            </div>
+            <div class="metric-box">
+              <span>Executor</span>
+              <strong id="executorValue">-</strong>
+            </div>
+            <div class="metric-box">
+              <span>Next Order ID</span>
+              <strong id="nextOrderIdValue">-</strong>
+            </div>
+          </div>
+          <div class="helper-bar">
+            <div>
+              <span class="helper-label">Suggested active order</span>
+              <strong id="suggestedOrderId">-</strong>
+            </div>
+            <button id="useSuggestedOrderButton" class="ghost-button">Use Suggested Order</button>
+          </div>
+          <div class="status-badge-row">
+            <div class="status-badge status-badge-neutral" id="badgeActive">Active: Unknown</div>
+            <div class="status-badge status-badge-neutral" id="badgeFunded">Funded: Unknown</div>
+            <div class="status-badge status-badge-neutral" id="badgeConsumed">Consumed: Unknown</div>
+          </div>
+          <div class="notice-strip">
+            <span class="notice-label">Why this matters</span>
+            <p>
+              The demo thesis is simple: segmented large-flow execution improves LP quality by reducing
+              adverse selection from block-sized trades.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Environment</h2>
+            <p>Editable addresses are kept visible, but this section is now clearly secondary to the demo flow.</p>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>RPC Label</span>
+              <input id="rpcLabel" type="text" />
+            </label>
+            <label>
+              <span>RPC URL</span>
+              <input id="rpcUrl" type="text" />
+            </label>
+            <label>
+              <span>Chain ID</span>
+              <input id="chainId" type="number" />
+            </label>
+            <label>
+              <span>Hook</span>
+              <input id="hookAddress" type="text" />
+            </label>
+            <label>
+              <span>Order Book</span>
+              <input id="orderBookAddress" type="text" />
+            </label>
+            <label>
+              <span>Swap Router</span>
+              <input id="swapRouterAddress" type="text" />
+            </label>
+            <label>
+              <span>Pool Manager</span>
+              <input id="poolManagerAddress" type="text" />
+            </label>
+            <label>
+              <span>Token 0</span>
+              <input id="token0Address" type="text" />
+            </label>
+            <label>
+              <span>Token 1</span>
+              <input id="token1Address" type="text" />
+            </label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Maker Flow</h2>
+            <p>Create the order first. If needed, fund the discount escrow immediately after.</p>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Taker</span>
+              <input id="makerTaker" type="text" placeholder="0x..." />
+            </label>
+            <label>
+              <span>Escrow Token</span>
+              <select id="makerEscrowToken">
+                <option value="token0">Token 0</option>
+                <option value="token1">Token 1</option>
+              </select>
+            </label>
+            <label>
+              <span>Direction</span>
+              <select id="makerDirection">
+                <option value="true">Zero for One</option>
+                <option value="false">One for Zero</option>
+              </select>
+            </label>
+            <label>
+              <span>Min Clip</span>
+              <input id="makerMinClip" type="text" value="5" />
+            </label>
+            <label>
+              <span>Max Clip</span>
+              <input id="makerMaxClip" type="text" value="10" />
+            </label>
+            <label>
+              <span>Total Input</span>
+              <input id="makerTotalInput" type="text" value="12" />
+            </label>
+            <label>
+              <span>Price Adjustment BPS</span>
+              <input id="makerAdjustment" type="number" value="-500" />
+            </label>
+            <label>
+              <span>Expiry (hours)</span>
+              <input id="makerExpiryHours" type="number" value="24" />
+            </label>
+            <label>
+              <span>Escrow Funding</span>
+              <input id="makerEscrowAmount" type="text" value="5" />
+            </label>
+          </div>
+          <div class="inline-actions">
+            <button id="createOrderButton" class="primary-button">Create Order</button>
+            <button id="fundEscrowButton" class="secondary-button">Fund Escrow</button>
+          </div>
+          <label class="solo-field">
+            <span>Order ID For Escrow Funding</span>
+            <input id="existingOrderId" type="number" placeholder="Latest order id" />
+          </label>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Taker Flow</h2>
+            <p>Use this for the real OTC path: sign authorization first, then execute the live router swap.</p>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>Order ID</span>
+              <input id="takerOrderId" type="number" value="1" />
+            </label>
+            <label>
+              <span>Amount In</span>
+              <input id="takerAmountIn" type="text" value="6" />
+            </label>
+            <label>
+              <span>Min Output</span>
+              <input id="takerMinOutput" type="text" value="5" />
+            </label>
+            <label>
+              <span>Nonce</span>
+              <input id="takerNonce" type="number" value="2" />
+            </label>
+            <label>
+              <span>Deadline (minutes)</span>
+              <input id="takerDeadlineMinutes" type="number" value="60" />
+            </label>
+          </div>
+          <div class="inline-actions">
+            <button id="signFillButton" class="primary-button">Sign Fill</button>
+            <button id="executeSwapButton" class="secondary-button">Execute OTC Swap</button>
+            <button id="copyHookDataButton" class="ghost-button">Copy Hook Data</button>
+          </div>
+          <div class="code-block">
+            <div class="code-head">
+              <span>Signed Authorization Payload</span>
+            </div>
+            <pre id="hookDataOutput">No signature generated yet.</pre>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Order Inspector</h2>
+            <p>Use this to confirm the order is active before the swap and consumed after the swap.</p>
+          </div>
+          <div class="inline-field">
+            <input id="inspectOrderId" type="number" value="1" />
+            <button id="inspectOrderButton" class="secondary-button">Inspect Order</button>
+          </div>
+          <div class="code-block">
+            <div class="code-head">
+              <span>Order State</span>
+            </div>
+            <pre id="orderStateOutput">No order loaded.</pre>
+          </div>
+          <div class="order-summary" id="orderSummary">Inspect an order to render its live execution summary.</div>
+        </section>
+
+        <section class="panel full-width">
+          <div class="panel-header">
+            <h2>Demo Instructions</h2>
+            <p>Use this exact runbook for the video or live judging walkthrough.</p>
+          </div>
+          <div class="guide-grid">
+            <article class="guide-card">
+              <span class="guide-step">1</span>
+              <div>
+                <h3>Connect</h3>
+                <p>Click <code>Connect Wallet</code>. The app should switch to Sepolia automatically if the wallet is on chain <code>11155111</code>.</p>
+              </div>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">2</span>
+              <div>
+                <h3>Prepare</h3>
+                <p>Click <code>Refresh State</code>, then <code>Prepare Demo Inputs</code> or <code>Use Suggested Order</code> to populate the latest likely active order.</p>
+              </div>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">3</span>
+              <div>
+                <h3>Create Or Fund</h3>
+                <p>If you need a fresh order, use <code>Create Order</code>. If the order already exists, fund escrow using the same order id in the maker panel.</p>
+              </div>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">4</span>
+              <div>
+                <h3>Inspect</h3>
+                <p>Inspect the target order and verify it is active with remaining input available before taking the swap path.</p>
+              </div>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">5</span>
+              <div>
+                <h3>Execute</h3>
+                <p>Click <code>Sign Fill</code>, then <code>Execute OTC Swap</code>. After settlement, inspect the order again to show reduced or zero remaining input.</p>
+              </div>
+            </article>
+            <article class="guide-card">
+              <span class="guide-step">6</span>
+              <div>
+                <h3>Explain</h3>
+                <p>Frame the hook as segmented execution: public AMM for smaller flow, authenticated OTC routing for larger and more sensitive flow.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel full-width">
+          <div class="panel-header">
+            <h2>Activity Log</h2>
+            <p>Operational trace for the current browser session.</p>
+          </div>
+          <div id="activityLog" class="activity-log"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

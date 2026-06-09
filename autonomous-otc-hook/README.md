@@ -19,9 +19,11 @@ Core contracts:
 - standalone contracts
 - end-to-end Foundry tests
 - isolated order-book tests
+- minimal demo frontend
 - local deployment script
 - testnet deployment script
 - demo order creation script
+- live OTC swap execution path in the frontend
 
 ## Test coverage
 
@@ -35,6 +37,25 @@ Main suites:
 
 - `test/AutonomousOtcHook.t.sol`
 - `test/AutonomousOtcOrderBook.t.sol`
+
+Current validation:
+
+- `forge test -q` passes
+
+## Frontend demo
+
+There is also a minimal demo UI in:
+
+- `/Users/idrees/Code/uhi-hook/autonomous-otc-hook/frontend/index.html`
+
+Run it with:
+
+```bash
+cd frontend
+python3 -m http.server 8080
+```
+
+For the local Codex demo, a gitignored `frontend/local-secrets.js` can preload Sepolia RPC, addresses, and a demo signer. This is only for demo use and should never be shipped publicly with a real private key.
 
 ## Local deployment
 
@@ -117,8 +138,14 @@ forge script script/deploy/03_CreateDemoOrder.s.sol:CreateDemoOrderScript \
 
 ## Current boundary
 
-This project is fully usable locally and the testnet deployment path is implemented, but an actual live testnet deployment still requires:
+This project is fully usable locally, and the Sepolia demo path is live. See:
 
-- a funded deployer key
-- a testnet RPC URL
-- testnet token addresses and liquidity plan outside this repo
+- `/Users/idrees/Code/uhi-hook/autonomous-otc-hook/SEPOLIA_DEPLOYMENT.txt`
+
+It is still not a production-ready OTC venue. Remaining gaps are operational and security hardening:
+
+- no formal audit
+- no monitoring or alerting stack
+- no multisig/timelock governance surface
+- no frontend auth separation for maker vs taker vs admin roles
+- no offchain RFQ or quote-discovery network

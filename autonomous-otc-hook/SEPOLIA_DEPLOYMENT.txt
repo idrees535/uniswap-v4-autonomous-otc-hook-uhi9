@@ -1,0 +1,71 @@
+Autonomous OTC Hook - Sepolia Deployment
+
+Network: Ethereum Sepolia
+Chain ID: 11155111
+RPC: Alchemy Sepolia
+Deployer/Admin: 0x19780dF188f4A62E727DBa9Fb38Af6622A848Dab
+
+Canonical Uniswap / Router Infrastructure
+- PoolManager: 0xE03A1074c86CFeDd5C142C4F04F1a1536e203543
+- PositionManager: 0x429ba70129df741B2Ca2a85BC3A2a3328e5c09b4
+- SwapRouter: 0xf13D190e9117920c703d79B5F33732e10049b115
+- Permit2: 0x000000000022D473030F116dDEE9F6B43aC78BA3
+
+Deployed Demo Tokens
+- Token0 (sUSDB): 0x6f873b71F971B504451FA18779A7720eD70B3200
+- Token1 (sUSDA): 0xd7aF32Db6071380ae915B36F87B12e10aa09ee7B
+- Deploy txs:
+  - 0x81e7358c420c89c51bacc268d309e3faf2b2b4120f7b2fcd825575562febc077
+  - 0x3068ed354d84d04b998e43020be829a089eb8f2650311e03185b7ba82e878257
+
+Autonomous OTC Contracts
+- OrderBook: 0x790B167Ea862A66a21A45a183d03C2968f07F13e
+- Hook: 0xd32CDEb3Ab783d3e61759E80049bA780479B00C4
+- Threshold: 5.0 tokens
+- Deploy txs:
+  - 0x97e2a2fb9ef0d8611a815c56accc24319e948466142b5b9ed3895daf86745357
+  - 0x38e3de08aeb1baa0d4eee390ca70a96f1ba773d50e3cf4d64264fcd94f11a3db
+  - 0xc8d71e271f68b1e315b452c5ab049f8d7aa6861aa035e5fbcf65ad0bfa79a769
+
+Pool Bootstrap
+- Pool initialized and liquidity added
+- Liquidity txs:
+  - 0x2595d8ea39a69c3c10fe7220960719081e7048f4100015313f09f2cf23c9edeb
+  - 0xfd4aa97d7bda204728e846041e1714cd08aef05cff3631cbe3ba2c217354bb25
+  - 0x9ea408be7b7db601f3471f407fa5e3cfdf18c74d26fbd89f990d1e0ae20578fe
+  - 0x90f0c6c19b2207438e9cdaa60faba3fbd1d8e652cbef03bf3a4bb71a774cc7df
+  - 0xab7ab7524d2238e3d82cf86e3eb5f6d1b1652a1ffeef1b0885312bf4a772b879
+  - 0x481949f1fefafcaabf4e8c864c207c60675d5fa51faa4d057f820e5e0d6eeebe
+
+Demo OTC Order
+- Order ID: 1
+- Taker: 0x19780dF188f4A62E727DBa9Fb38Af6622A848Dab
+- Direction: zeroForOne
+- Min clip: 5
+- Max clip: 10
+- Total input: 12
+- Escrow funded: 5 token1
+- Order creation txs:
+  - 0x07f63e30868f89d5af240ba52e4bc6ccd2c5c8efe9864b4ac8f03342e4d61e2c
+  - 0x1478b9b5b8b00325bca4ce89d46a22cbf6e8415429f43f73228691e7557aa8b6
+  - 0xc35f7aab3a57a2649d62356817846a0e5a96a90bbcc35bb8e33923b59ec905c6
+
+Demo OTC Swap
+- Scripted swap size: 6 token0
+- Scripted output floor: 5 token1
+- Scripted router txs:
+  - 0x435200f7afd5ed04cbf881be07eac2061cb23cfbdc68844bafb2cf8ec19dd239
+  - 0x83e2bdbb493500a423af8b9944c8d50308c8edc1996cea11ed9a09b2aaff456f
+  - 0x1c40987f1513ba4bc77089ec9896d334b61435729a82372bc9a197b0adfe81c7
+  - 0x0d5afd9ea43464c34439a1e183900366d059b0e439ef78204b2a2b7246abcc34
+- Script observed output: 5.644354701741805212 token1
+
+Frontend Demo Execution
+- UI signer: 0x19780dF188f4A62E727DBa9Fb38Af6622A848Dab
+- UI nonce used: 2
+- UI swap tx: 0x22548de39d5fd776b9239fbfa2a1337af1311e0f8dd5a310a0008ba1ca0d94c0
+- UI output observed in frontend: 5.293283945579735872 token1
+- Receipt status: success
+- Final order state: remainingInput = 0, active = false
+
+All broadcast receipts returned status 0x1.
